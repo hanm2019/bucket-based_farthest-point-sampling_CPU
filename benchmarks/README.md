@@ -1,11 +1,30 @@
-# CPU benchmarks for QuickFPS
+# QuickFPS on CPU — Ordered Exactness and Performance
 
 [Back to the project overview](../README.md)
 
-How much does it cost to reproduce the exact order of the CPU reference?
+**Both tree samplers matched the CPU reference at every step** on the
+tested inputs, including the integer grid with frequent ties.
 We compared [`ac883a3`](https://github.com/hanm2019/bucket-based_farthest-point-sampling_CPU/commit/ac883a37a1696c1a996e6dc1f4285a487330a9b3)
 (**before**) with `ef6ddbd` (**after**), which resolves ties by original
 input index and uses consistent FP32 distance calculations.
+
+## Ordered exactness
+
+We compared the original input index at each position with the index selected
+by the CPU `baseline`. A mismatch counts one position where those indices
+differ. Even swapping two points counts as two mismatches.
+
+| Input | Program | Samples | Mismatches before | Mismatches after |
+| --- | --- | ---: | ---: | ---: |
+| Bundled cloud | `kdline 7` | 16,384 | 14 | **0** |
+| Bundled cloud | `kdtree` | 16,384 | 32 | **0** |
+| Integer grid | `kdline 7` | 4,096 | 4,083 | **0** |
+
+We recorded these sequences separately from the timing runs. The
+[regression test](../tests/ordered_exact.cpp) checks the full order on
+the bundled cloud and on smaller inputs with ties and duplicate points.
+
+## Performance
 
 - **Bundled point cloud.** Across nine test cases, changes in median total
   CPU time ranged from −1.18% to +0.85%. At 4,096 samples, the fastest
@@ -13,8 +32,6 @@ input index and uses consistent FP32 distance calculations.
 - **Integer grid.** Many points were equally far from the selected set.
   At height 7, the new tie rule changed 4,083 of 4,096 selections and
   median total time rose by 17.69%.
-
-## Results
 
 All times are **medians in milliseconds**. Total time includes tree
 construction, initialization, and sampling. Sampling time excludes tree

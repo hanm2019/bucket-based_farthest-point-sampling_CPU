@@ -1,15 +1,21 @@
-# QuickFPS on CPU
+# QuickFPS — Ordered-Exact Farthest Point Sampling on CPU
 
 ![Repository visits](https://komarev.com/ghpvc/?username=hanm2019bfpsCPU)
 
-QuickFPS accelerates farthest point sampling (FPS) on large 3D point clouds.
-It groups points into spatial buckets so it can skip or defer distance updates
-while selecting the same points, in the same order, as a full CPU scan.
+**QuickFPS matches the CPU reference at every sampling step, including ties.**
+Given the same input order and [FP32 sampling rules](#cpu-sampling-order),
+both `kdline` and `kdtree` select exactly the same sequence of original
+input indices as `baseline`, regardless of tree height.
 
-On the [bundled point cloud](data/000000.txt), `kdline` selected 4,096 of
-49,497 points in **17.43 ms** on one CPU core, including tree construction.
-See the [benchmark results](benchmarks/README.md) for the hardware, settings,
-and comparison with earlier code.
+QuickFPS groups 3D points into spatial buckets so it can safely skip or
+defer distance updates. On the [bundled 49,497-point cloud](data/000000.txt)
+we measured both correctness and speed.
+
+- **Exactness.** Both tree samplers produced **zero index mismatches in
+  16,384 selections**. See the [before-and-after comparison](benchmarks/README.md#ordered-exactness).
+- **Performance.** `kdline` at height 6 selected 4,096 points in **17.43 ms**
+  on one CPU core, including tree construction. The largest increase in median
+  total time across the tested tree configurations was **0.85%**.
 
 ## Quick start
 
@@ -20,9 +26,11 @@ the programs and run `kdline` with a tree height of 6 and a sample count of 4,09
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release --parallel
 ./build/kdline 6 4096 data/000000.txt
+ctest --test-dir build -C Release --output-on-failure
 ```
 
-Look for `65363420` in the `Check` field. Timings vary by machine.
+The example prints `65363420` in the `Check` field. **CTest verifies the
+full sampling order** against an independent scan.
 
 ## Choose a sampler
 
@@ -56,7 +64,7 @@ points in memory and do not write a point cloud to disk.
 - **`Build`** is the portion of `RunTime` spent constructing the tree.
 - **`Check`** sums the selected input indices. Swapping two indices leaves the sum unchanged. Use the [regression test](#verify-the-sampling-order) to check the full sequence.
 
-## How bucket pruning works
+## Why bucket pruning preserves the exact order
 
 FPS starts at input index 0. For each point, it tracks the squared distance
 to the nearest sample. The point with the largest distance becomes the next
@@ -74,6 +82,10 @@ observations reduce the work needed after each selection.
   no other point can overtake it. The sampler can queue the update until
   it needs to find a new farthest point in that bucket.
 
+Every bucket and every tree level breaks ties by the smallest original
+index. The winner of a full scan must therefore win its own bucket, and
+comparing the bucket winners gives the same next index as a full scan.
+
 ## CPU sampling order
 
 In [`ac883a3`](https://github.com/hanm2019/bucket-based_farthest-point-sampling_CPU/commit/ac883a37a1696c1a996e6dc1f4285a487330a9b3),
@@ -88,6 +100,10 @@ match the full sequence of original indices selected by the CPU `baseline`.
   order. Use finite coordinates whose squared distances fit in FP32 and keep
   floating-point reassociation disabled.
 
+The reference is this repository's CPU `baseline`. Other FPS implementations,
+including CUDA kernels, may use a different starting point, arithmetic order,
+or tie rule and can produce a different sequence.
+
 On the bundled cloud, these changes added **less than 2% overhead** across
 all tested `kdline` and `kdtree` configurations at 4,096 and 16,384 samples.
 The largest increase in median total CPU time was 0.85%. Frequent ties can
@@ -95,6 +111,11 @@ cost more, as the [integer grid experiment](benchmarks/README.md#frequent-ties)
 shows.
 
 ### Verify the sampling order
+
+On the bundled cloud, the old `kdline 7` selected indices `18620, 18366` at
+steps 4,396 and 4,397. The two candidates tied in FP32. The CPU reference
+and the current implementation both select `18366, 18620`. Both orders
+produce the same index sum, so a checksum alone misses the swap.
 
 ```sh
 ctest --test-dir build -C Release --output-on-failure
