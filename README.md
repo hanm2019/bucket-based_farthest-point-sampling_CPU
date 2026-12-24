@@ -47,6 +47,12 @@ Point distances and bounding-box lower bounds use the same FP32 evaluation
 order. These changes let `kdline` and `kdtree` reproduce the full index sequence
 of the CPU `baseline` while retaining bucket pruning and deferred updates.
 
+On the bundled 49,497-point cloud, these changes added **less than 2% overhead**
+across all tested `kdline` and `kdtree` configurations at 4,096 and 16,384 samples.
+The largest increase in median total CPU time over `ac883a3` was 0.85%.
+Inputs with frequent ties can incur higher overhead, as shown in the
+[CPU benchmarks](benchmarks/README.md).
+
 All three programs start at input index 0. If every distance is zero, the
 tie rule selects index 0 again. Use finite coordinates with representable
 squared distances and keep floating-point reassociation disabled.
@@ -54,7 +60,6 @@ squared distances and keep floating-point reassociation disabled.
 The printed `Check` is an index sum and cannot detect swaps. Run
 `ctest --test-dir build --output-on-failure` to compare full ordered outputs
 against a dense scan on the example cloud, ties, duplicates and large coordinates.
-See the [CPU timings and reproduction instructions](benchmarks/README.md).
 
 ## Acknowledgments
 
