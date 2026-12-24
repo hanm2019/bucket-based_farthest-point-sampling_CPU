@@ -39,16 +39,30 @@ cmake --build build --config Release
 
 # CPU sampling order
 
-All three programs start at input index 0. They use FP32 squared distances
-initialized to positive infinity. Equal distances favor the smallest original
-input index, even after partitioning. If every distance is zero, this rule
-selects index 0 again. Use finite coordinates with representable squared
-distances and keep floating-point reassociation disabled.
+In [`ac883a3`](https://github.com/hanm2019/bucket-based_farthest-point-sampling_CPU/commit/ac883a37a1696c1a996e6dc1f4285a487330a9b3),
+bucket traversal order could decide ties, and the CPU programs used different
+finite distance limits. Since `ef6ddbd`, all three programs initialize distances
+to positive infinity and break ties by the smallest original input index.
+Point distances and bounding-box lower bounds use the same FP32 evaluation
+order. These changes let `kdline` and `kdtree` reproduce the full index sequence
+of the CPU `baseline` while retaining bucket pruning and deferred updates.
+
+All three programs start at input index 0. If every distance is zero, the
+tie rule selects index 0 again. Use finite coordinates with representable
+squared distances and keep floating-point reassociation disabled.
 
 The printed `Check` is an index sum and cannot detect swaps. Run
 `ctest --test-dir build --output-on-failure` to compare full ordered outputs
 against a dense scan on the example cloud, ties, duplicates and large coordinates.
 See the [CPU timings and reproduction instructions](benchmarks/README.md).
+
+## Acknowledgments
+
+We thank Mingfan Zhao, Jisheng Zhang, Wendong Mao, and Zhongfeng Wang for
+[ResidentFPS](https://arxiv.org/abs/2612.32550), and Mingfan Zhao, Wendong Mao,
+and Zhongfeng Wang for [CertSkip-FPS](https://arxiv.org/abs/2612.26257).
+Their work on ordered FPS prompted us to revisit how this CPU implementation
+handles ties and to test the full sequence of sampled indices.
 
 # Cite
 
