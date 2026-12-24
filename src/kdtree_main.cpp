@@ -36,25 +36,21 @@ int main(int argc, char **argv) {
     std::vector <Point> point_data;
     int count = 0;
     if (fin.is_open()) {
-        double xx, yy, zz;
+        float xx, yy, zz;
         while (fin >> xx >> yy >> zz) {
 #ifndef SCALE
-            point_data.emplace_back(xx, yy, zz, 1 << 30, count);
+            point_data.emplace_back(xx, yy, zz, Point::initial_distance(), count);
 #else
-	    point_data.emplace_back(xx / 100.0, yy / 100.0, zz / 100.0, 1 << 30, count);
+	    point_data.emplace_back(xx / 100.0, yy / 100.0, zz / 100.0, Point::initial_distance(), count);
 #endif
             count++;
         }
     }
     fin.close();
     const int pointSize = point_data.size();
-    //copy to array
-    auto points = (Point*)malloc(pointSize * sizeof(Point));
-    for(int i = 0; i < pointSize;i++){
-        points[i] = point_data[i];
-    }
-
-    auto samplePoints = (Point*) malloc(sample_number*sizeof(Point));
+    auto points = point_data.data();
+    std::vector<Point> samples(sample_number);
+    auto samplePoints = samples.data();
 #ifdef METRICS
     printf("Total:%d\n", pointSize);
 #endif
@@ -65,9 +61,6 @@ int main(int argc, char **argv) {
     Point init_point = points[0];
     start_t = clock();
     samplePoints[0] = init_point;
-
-    //auto test = (KDNode*)malloc(pointSize * sizeof(KDNode));
-
 
 #ifdef LINE
     KDLineTree tree = KDLineTree(points,pointSize,kd_height,samplePoints);
@@ -102,8 +95,5 @@ int main(int argc, char **argv) {
     std::cout << "  Timestamp:" << std::asctime(std::localtime(&result)) << std::endl;
 
 #endif
-    free(samplePoints);
-    free(points);
-    //free(test);
     return 0;
 }

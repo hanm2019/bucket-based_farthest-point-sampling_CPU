@@ -35,4 +35,5 @@ jobs:
         ./build/baseline 100 data/000000.txt
         ./build/kdtree 100 data/000000.txt
         ./build/kdline 5 100 data/000000.txt
+        ctest --test-dir build --output-on-failure
       

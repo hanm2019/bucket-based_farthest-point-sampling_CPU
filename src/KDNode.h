@@ -30,6 +30,7 @@ public:
     KDNode(const KDNode &a);
 
     void init(const Point &ref);
+    void update_leaf(const Point &ref);
 
     void updateMaxPoint(const Point &lpoint, const Point &rpoint);
 

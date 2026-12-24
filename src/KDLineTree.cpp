@@ -5,15 +5,11 @@
 #include "KDLineTree.h"
 
 Point KDLineTree::max_point() {
-    Point tmpPoint;
-    float max_distance = 0;
-    for(const auto& bucket : KDNode_list){
-        if(bucket->max_point.dis > max_distance){
-            max_distance = bucket->max_point.dis;
-            tmpPoint = bucket->max_point;
-        }
+    Point best = KDNode_list.front()->max_point;
+    for (const auto& bucket : KDNode_list) {
+        if (bucket->max_point.better_than(best)) best = bucket->max_point;
     }
-    return tmpPoint;
+    return best;
 }
 
 void KDLineTree::update_distance(const Point &ref_point) {
