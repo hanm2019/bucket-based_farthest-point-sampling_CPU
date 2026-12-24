@@ -5,13 +5,11 @@
 #include "Point.h"
 
 bool Point::operator<(const Point &aii) const {
-    return dis < aii.dis;
+    return aii.better_than(*this);
 }
 
 float Point::distance(const Point &b) {
-    return pow2((this->pos[0] - b.pos[0])) +
-           pow2((this->pos[1] - b.pos[1])) +
-           pow2((this->pos[2] - b.pos[2]));
+    return squared_norm(pos[0] - b.pos[0], pos[1] - b.pos[1], pos[2] - b.pos[2]);
 }
 
 float Point::updatedistance(const Point &ref) {
@@ -29,7 +27,7 @@ float Point::updateDistanceAndCount(const Point &ref, int &count) {
 }
 
 Point::Point() {
-    this->dis = 1e20;
+    this->dis = initial_distance();
     this->pos[0] = 0;
     this->pos[1] = 0;
     this->pos[2] = 0;
@@ -47,7 +45,7 @@ Point::Point(float x, float y, float z, float dis, int id) {
 }
 
 void Point::reset() {
-    this->dis = 1e20;
+    this->dis = initial_distance();
 
 }
 

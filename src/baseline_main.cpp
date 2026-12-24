@@ -27,18 +27,15 @@ int main(int argc,char** argv) {
     if (fin.is_open()) {
         float xx, yy, zz;
         while (fin >> xx >> yy >> zz) {
-            point_data.emplace_back(xx, yy, zz, 10000000, count);
+            point_data.emplace_back(xx, yy, zz, Point::initial_distance(), count);
             count++;
         }
     }
     fin.close();
     const int pointSize = point_data.size();
-    auto points = (Point*)malloc(pointSize* sizeof(Point));
-    for(int i = 0; i < pointSize;i++){
-        points[i] = point_data[i];
-    }
+    auto points = point_data.data();
     printf("Total:%d\n", pointSize);
-    auto samplePoints = (Point*) malloc(sample_number*sizeof(Point));
+    std::vector<Point> samplePoints(sample_number);
 
     Point init_point = points[0];
     clock_t start_t, end_t;
@@ -46,19 +43,18 @@ int main(int argc,char** argv) {
     Point ref_point;
     ref_point = init_point;
     samplePoints[0] = ref_point;
-    float dis, max_dis;
     Point max_point;
     for (int i = 1; i < sample_number; i++) {
-        max_dis = 0;
 #ifdef METRICS
 	int updateDistanceCount = 0;
 #endif
+        // Scanning original IDs in ascending order already resolves ties.
+        float max_dis = -1.0f;
         for(int j = 0; j < pointSize; j++){
-
 #ifdef METRICS
-            dis = points[j].updateDistanceAndCount(ref_point, updateDistanceCount);
+            const float dis = points[j].updateDistanceAndCount(ref_point, updateDistanceCount);
 #else
-            dis = points[j].updatedistance(ref_point);
+            const float dis = points[j].updatedistance(ref_point);
 #endif
             if (dis > max_dis) {
                 max_dis = dis;
@@ -86,5 +82,4 @@ int main(int argc,char** argv) {
     std::time_t result = std::time(nullptr);
     std::cout << "  Timestamp:" << std::asctime(std::localtime(&result)) << std::endl;
 #endif
-    free(points);
 }

@@ -24,34 +24,41 @@ void KDNode::init(const Point &ref) {
         this->right->init(ref);
         updateMaxPoint(this->left->max_point, this->right->max_point);
     } else {
-        float dis;
-        float maxdis(-1);
-        for(int i = pointLeft; i < pointRight; i++){
-            dis = points[i].updatedistance(ref);
-            if (dis > maxdis) {
-                maxdis = dis;
-                max_point = points[i];
-            }
+        update_leaf(ref);
+    }
+}
+
+void KDNode::update_leaf(const Point &ref) {
+    float best_distance = -1.0f;
+    int best = pointLeft;
+    for (int i = pointLeft; i < pointRight; ++i) {
+        const float distance = points[i].updatedistance(ref);
+        // Same order as Point::better_than, with the best distance kept locally.
+        if (distance >= best_distance &&
+            (distance > best_distance || points[i].id < points[best].id)) {
+            best = i;
+            best_distance = distance;
         }
     }
+    max_point = points[best];
 }
 
 void KDNode::updateMaxPoint(const Point &lpoint, const Point &rpoint) {
 
-    if (lpoint.dis > rpoint.dis) this->max_point = lpoint;
+    if (lpoint.better_than(rpoint)) this->max_point = lpoint;
     else this->max_point = rpoint;
 }
 
 float KDNode::bound_distance(const Point &ref_point) {
-    float bound_dis(0);
+    float gap[3];
     float dim_distance;
     for (int cur_dim = 0; cur_dim < 3; cur_dim++) {
         dim_distance = 0;
         if (ref_point[cur_dim] > bbox[cur_dim].high) dim_distance = ref_point[cur_dim] - bbox[cur_dim].high;
         if (ref_point[cur_dim] < bbox[cur_dim].low) dim_distance = bbox[cur_dim].low - ref_point[cur_dim];
-        bound_dis += pow2(dim_distance);
+        gap[cur_dim] = dim_distance;
     }
-    return bound_dis;
+    return Point::squared_norm(gap[0], gap[1], gap[2]);
 }
 
 void KDNode::send_delay_point(const Point &point) {
@@ -78,20 +85,9 @@ void KDNode::update_distance(int &memory_ops, int &mult_ops) {
 #ifndef MERGESIZE
     #define MERGESIZE 4
 #endif
-                if(this->delaypoints.size() >= MERGESIZE){
+                if (!left && delaypoints.size() >= MERGESIZE) {
                     //logging(this->idx, pointRight - pointLeft);
-                    float dis;
-                    float maxdis;
-                    for (const auto &delay_point: delaypoints) {
-                        maxdis = -1;
-                        for(int i = pointLeft; i < pointRight; i++){
-                            dis = points[i].updatedistance(delay_point);
-                            if (dis > maxdis) {
-                                maxdis = dis;
-                                max_point = points[i];
-                            }
-                        }
-                    }
+                    for (const auto &delay_point: delaypoints) update_leaf(delay_point);
                     this->delaypoints.clear();
                 }
 #endif
@@ -114,19 +110,8 @@ void KDNode::update_distance(int &memory_ops, int &mult_ops) {
                 updateMaxPoint(this->left->max_point, this->right->max_point);
             } else {
                 //logging(this->idx, pointRight - pointLeft);
-                float dis;
-                float maxdis;
                 this->delaypoints.push_back(ref_point);
-                for (const auto &delay_point: delaypoints) {
-                    maxdis = -1;
-                    for(int i = pointLeft; i < pointRight; i++){
-                        dis = points[i].updatedistance(delay_point);
-                        if (dis > maxdis) {
-                            maxdis = dis;
-                            max_point = points[i];
-                        }
-                    }
-                }
+                for (const auto &delay_point: delaypoints) update_leaf(delay_point);
                 mult_ops += delaypoints.size() * (pointRight - pointLeft);
                 memory_ops += (pointRight - pointLeft);
                 this->delaypoints.clear();

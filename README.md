@@ -34,8 +34,21 @@ cmake --build build --config Release
 ```
 ./baseline  num_sample_point filename
 ./kdtree num_sample_point filename
-./kdlinetree tree_high num_sample_point filename
+./kdline tree_high num_sample_point filename
 ```
+
+# CPU sampling order
+
+All three programs start at input index 0. They use FP32 squared distances
+initialized to positive infinity. Equal distances favor the smallest original
+input index, even after partitioning. If every distance is zero, this rule
+selects index 0 again. Use finite coordinates with representable squared
+distances and keep floating-point reassociation disabled.
+
+The printed `Check` is an index sum and cannot detect swaps. Run
+`ctest --test-dir build --output-on-failure` to compare full ordered outputs
+against a dense scan on the example cloud, ties, duplicates and large coordinates.
+See the [CPU timings and reproduction instructions](benchmarks/README.md).
 
 # Cite
 

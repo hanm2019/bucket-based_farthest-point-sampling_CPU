@@ -8,12 +8,25 @@
 #include "cmath"
 #include "iostream"
 #include "utils.h"
+#include <limits>
 
 class Point {
 public:
     float pos[3]{}; // x, y, z
     float dis;
     int id;
+
+    static float initial_distance() {
+        return std::numeric_limits<float>::infinity();
+    }
+
+    bool better_than(const Point &other) const {
+        return dis >= other.dis && (dis > other.dis || id < other.id);
+    }
+
+    static float squared_norm(float x, float y, float z) {
+        return x * x + y * y + z * z;
+    }
 
     bool operator<(const Point &aii) const ;
     Point();

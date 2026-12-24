@@ -17,6 +17,11 @@ SET(CMAKE_CXX_FLAGS_RELEASE "$ENV{CXXFLAGS} -O3 -Wall")
 
 include_directories(src)
 
+# Evaluate FP32 point distances and box lower bounds in the same order.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options(-ffp-contract=off)
+endif()
+
 file(GLOB SOURCE src/Interval.cpp
         src/KDNode.cpp
         src/KDTreeBase.cpp
@@ -28,3 +33,9 @@ add_executable(kdline ${SOURCE} src/kdtree_main.cpp src/KDLineTree.cpp src/KDLin
 target_compile_definitions(kdline PUBLIC -DLINE)
 
 add_executable(kdtree ${SOURCE} src/kdtree_main.cpp src/KDTree.cpp src/KDTree.h)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(ordered_exact_test ${SOURCE} src/KDLineTree.cpp src/KDTree.cpp tests/ordered_exact.cpp)
+    add_test(NAME ordered_exact COMMAND ordered_exact_test "${CMAKE_CURRENT_SOURCE_DIR}/data/000000.txt")
+endif()
